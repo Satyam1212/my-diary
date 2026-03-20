@@ -1,0 +1,145 @@
+# ─────────────────────────────────────────────────────────
+# WHAT IS THIS FILE?
+# docker-compose.yml describes every service our application
+# needs to run locally. Think of it as a recipe — Docker
+# reads this file and creates exactly what is described.
+#
+# TO START:  docker-compose up -d
+# TO STOP:   docker-compose down
+# TO RESET:  docker-compose down -v  (deletes data too)
+# ─────────────────────────────────────────────────────────
+
+services:
+
+  # ───────────────────────────────────────────────────────
+  # SERVICE 1: PostgreSQL Database
+  # This is our main database where all diary data lives.
+  # ───────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    # image: which Docker image to use.
+    # postgres:16 = PostgreSQL version 16.
+    # alpine = a minimal Linux variant — smaller and faster
+    # than the full image. Same PostgreSQL, less bloat.
+
+    container_name: mydiary-postgres
+    # container_name: gives this container a human readable
+    # name so we can reference it easily in commands.
+
+    restart: unless-stopped
+    # restart: what to do if the container crashes.
+    # unless-stopped means it always restarts automatically
+    # UNLESS we manually stop it ourselves.
+    # This is important — if your PC restarts, the database
+    # comes back up automatically when Docker starts.
+
+    environment:
+      POSTGRES_DB: mydiary
+      POSTGRES_USER: mydiary_user
+      POSTGRES_PASSWORD: mydiary_pass_2026
+      # environment: sets environment variables inside the
+      # container. PostgreSQL reads these on first startup
+      # to create the database, user, and password.
+      #
+      # POSTGRES_DB: the database name our app connects to
+      # POSTGRES_USER: the username our Spring Boot app uses
+      # POSTGRES_PASSWORD: the password for that user
+      #
+      # NOTE: These are LOCAL development credentials only.
+      # Production uses strong random passwords stored in
+      # a secrets manager — never hardcoded like this.
+
+    ports:
+      - "5432:5432"
+      # ports: maps a port on your Windows machine to a port
+      # inside the container.
+      # Format is HOST:CONTAINER
+      # 5432 is PostgreSQL's default port.
+      # Left side (5432) = port on your Windows machine
+      # Right side (5432) = port inside the Docker container
+      # This lets our Spring Boot app (running on Windows)
+      # connect to PostgreSQL (running inside Docker).
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # volumes: persists data between container restarts.
+      #
+      # Without this: every time you run "docker-compose down"
+      # ALL your database data is permanently deleted.
+      #
+      # With this: data is saved in a Docker volume called
+      # postgres_data. You can restart the container and
+      # all your diary entries are still there.
+      #
+      # /var/lib/postgresql/data is where PostgreSQL stores
+      # all its data files inside the container.
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mydiary_user -d mydiary"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      # healthcheck: Docker regularly runs this command to
+      # check if PostgreSQL is actually ready to accept
+      # connections — not just started, but READY.
+      #
+      # pg_isready is a PostgreSQL utility that returns
+      # success only when the database is accepting connections.
+      #
+      # interval: check every 10 seconds
+      # timeout: if no response in 5 seconds, mark as failed
+      # retries: fail 5 times in a row before marking unhealthy
+      #
+      # Why does this matter? Spring Boot tries to connect
+      # to the database on startup. If PostgreSQL isn't ready
+      # yet, Spring Boot crashes. The healthcheck tells us
+      # when it's safe to start Spring Boot.
+
+  # ───────────────────────────────────────────────────────
+  # SERVICE 2: pgAdmin (Database GUI Tool)
+  # A visual interface to see and manage your database.
+  # Like seeing your database tables in a browser.
+  # ───────────────────────────────────────────────────────
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: mydiary-pgadmin
+    restart: unless-stopped
+
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@mydiary.com
+      PGADMIN_DEFAULT_PASSWORD: admin2026
+      # These are the login credentials for the pgAdmin
+      # web interface — not your database credentials.
+      # Open browser → http://localhost:5050 → use these to login.
+
+    ports:
+      - "5050:80"
+      # pgAdmin runs on port 80 inside the container.
+      # We map it to port 5050 on your Windows machine.
+      # So you open: http://localhost:5050 in your browser.
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      # depends_on: pgAdmin will only start AFTER postgres
+      # passes its healthcheck. No point starting the GUI
+      # before the database is ready.
+
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+      # Saves pgAdmin settings between restarts.
+      # Without this you'd have to reconfigure the connection
+      # every time you restart the container.
+
+# ─────────────────────────────────────────────────────────
+# VOLUMES
+# Declares the named volumes used above.
+# Docker manages where these are stored on your machine.
+# ─────────────────────────────────────────────────────────
+volumes:
+  postgres_data:
+    # Stores all PostgreSQL database files.
+    # Your diary entries, users, reactions — everything.
+
+  pgadmin_data:
+    # Stores pgAdmin configuration and settings.
