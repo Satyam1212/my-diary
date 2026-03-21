@@ -5,6 +5,7 @@ import { getMyStreak } from "../api/streaks";
 import StreakCard from "../components/StreakCard";
 import EntryCard from "../components/EntryCard";
 import NewEntryModal from "../components/NewEntryModal";
+import { Link } from "react-router-dom";
 
 export default function DashboardPage() {
   const { user, logout } = useAuth();
@@ -61,12 +62,20 @@ export default function DashboardPage() {
               <p className="text-xs text-gray-400">My Diary</p>
             </div>
           </div>
-          <button
-            onClick={logout}
-            className="text-sm text-gray-500 hover:text-red-500 transition-colors"
-          >
-            Logout
-          </button>
+          <div className="flex items-center gap-4">
+            <Link
+              to="/explore"
+              className="text-sm text-purple-600 font-medium hover:underline"
+            >
+              Explore
+            </Link>
+            <button
+              onClick={logout}
+              className="text-sm text-gray-500 hover:text-red-500 transition-colors"
+            >
+              Logout
+            </button>
+          </div>
         </div>
       </div>
 

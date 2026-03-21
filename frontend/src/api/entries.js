@@ -18,3 +18,8 @@ export const updateEntry = async (id, data) => {
 export const deleteEntry = async (id) => {
   await client.delete(`/entries/${id}`)
 }
+
+export const getPublicEntries = async () => {
+  const response = await client.get('/entries/public')
+  return response.data
+}
